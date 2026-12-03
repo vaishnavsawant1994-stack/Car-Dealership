@@ -73,10 +73,10 @@
     "vitest": "^4.1.10"
   },
   "overrides": {
-    "postcss": "$postcss",
+    "postcss": "^8.5.25",
     "deepmerge-ts": "^8.0.1",
     "next": {
-      "sharp": "0.35.3"
+      "sharp": "^0.35.5"
     }
   }
 }
