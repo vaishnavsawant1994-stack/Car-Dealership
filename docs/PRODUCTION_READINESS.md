@@ -1,27 +1,26 @@
 # Production readiness
 
-**State: engineering review candidate; not approved for staging migration, production release, or public client demo.** Development work is in dependency-ordered open pull requests, none merged. Production and existing protected staging were not modified.
+**State: development integration candidate; not approved for staging migration, production release, or a public client demo.** P7–P19 are merged into `integration/phase1-phase5-development`; aggregate PR #38 remains open to `main`. No production or existing protected staging configuration or database was changed.
 
-## Implemented product capabilities
+## Implemented product work
 
-- Public inventory and vehicle experience, responsive customer and staff applications, authentication, admin operations, and the existing showroom/role policy foundations.
-- Sales deal lifecycle, finance worksheet/invoice draft, deterministic payment sandbox simulation, delivery and transfer, workshop, parts stock ledger, and after-sales tasks.
-- Read-only verified customer purchase portal and audited channel-specific notification consent settings.
-- Public newsletter signup and campaign sending remain disabled; campaign activation is blocked in code and staff controls cannot subscribe a record.
-- Showroom-scoped operational counts for recent sales and current delivery, workshop, and after-sales queues.
-- S3 vehicle image adapter now removes original and variant objects on cleanup and attempts cleanup after partial writes. Provider integration is not yet proven.
-- CI validates migrations and tests on disposable PostgreSQL; P19 exact-head CI #394 passed all 55 browser tests. A separate temporary Neon preview child branch accepted all 22 migration SQL files (60 tables, 32 enums, 100 foreign keys), but the Prisma migration engine and migration history were not exercised.
+- Existing public inventory and vehicle experience, responsive customer and staff applications, authentication, admin operations, and role/showroom policy foundations.
+- Internal deal lifecycle, finance worksheets, deterministic sandbox payment simulation, delivery preparation, workshop, parts inventory, and after-sales tasks.
+- Verified customer purchase status and audited channel consent controls. Marketing signup and campaign delivery remain disabled.
+- Showroom-scoped operational counts that exclude customer PII and financial values; current filters follow linked showroom ownership through sales deal, inquiry, vehicle, delivery, and after-sales relationships.
+- Image processing and cleanup for local/S3 adapters, with retryable database cleanup if object deletion fails. Provider behavior has not been verified against an isolated bucket.
+- CI covers disposable PostgreSQL migration/seed, lint, type checks, tests, production build, and browser acceptance. These checks do not replace protected staging acceptance.
 
 ## Release gates
 
-- [ ] Reconcile the preserved F: checkout and P1-05 local work with PR #38; complete the broader resource and derived-record isolation review. P21 PR #53 covers inspections and linked quotes; P22 PR #55 covers private sell-request attachment reads.
-- [ ] Keep repository public at the owner's direction; complete the historical credential exposure scan and respond to any confirmed exposure.
-- [ ] Establish secure staging Super Admin recovery through private masked password entry.
-- [ ] Validate P0-06 authentication and real vehicle image upload/storage/variants/cleanup against an isolated S3-compatible test account with approved credentials.
-- [ ] Complete protected staging browser acceptance at desktop and mobile breakpoints while preserving Vercel SSO.
-- [ ] Point the protected preview runtime at a schema-initialized branch after Prisma migration-engine validation; complete backup/restore, monitoring and tested rollback (P0-07/P0-08). S3 access/secret keys are still missing, so the build preflight remains blocked.
-- [ ] Obtain explicit release acceptance before staging migration, deployment, or client-facing demo.
+- [ ] Reconcile and verify the preserved F: P1-05 edits; the current session cannot access F:.
+- [ ] Finish the broader resource, assignment, and derived-record showroom isolation audit. Follow-ups #53/#55 are integrated; P23 follow-up #59 remains open.
+- [ ] Complete historical credential scanning and remediate confirmed exposures (PR #60).
+- [ ] Complete secure staging administrator recovery through private masked input.
+- [ ] Validate image upload/storage/variants/cleanup against an isolated S3-compatible account with approved credentials.
+- [ ] Validate Prisma migration-engine bookkeeping against a confirmed isolated preview runtime. The current preview database URL points to an empty branch; the SQL validation child is not a runtime target.
+- [ ] Complete protected desktop/mobile/browser/role acceptance while preserving Vercel SSO.
+- [ ] Complete backup/restore, monitoring, and tested rollback evidence.
+- [ ] Obtain explicit release acceptance before staging migration, production deployment, or public demo.
 
-Live payment capture, external messaging, newsletter delivery, and production migrations are intentionally unavailable in the development slices. They require separate operational and security acceptance.
-
-See [CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md](CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md) for the ordered PRs, CI evidence, and phase status.
+Live payment capture, external messaging, newsletter delivery, and production migrations remain unavailable in the development integration. See [CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md](CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md) for phase evidence and current boundaries.
