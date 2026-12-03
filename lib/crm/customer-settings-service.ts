@@ -12,6 +12,11 @@ export type CustomerNotificationInput = {
   whatsAppUpdates: boolean
 }
 
+function nextConsentTimestamp(previous: Date | null | undefined) {
+  const now = Date.now()
+  return new Date(previous ? Math.max(now, previous.getTime() + 1) : now)
+}
+
 /** Self-service only. Marketing channels are preferences; no outbound send is triggered here. */
 export async function updateCustomerNotificationSettings(userId: string, input: CustomerNotificationInput) {
   return prisma.$transaction(async (tx) => {
@@ -21,11 +26,19 @@ export async function updateCustomerNotificationSettings(userId: string, input: 
     const previous = user.notificationSettings
     const settings = await tx.customerNotificationSettings.upsert({ where: { userId }, update: {
       ...input,
-      marketingConsentedAt: input.marketingEmails ? previous?.marketingConsentedAt ?? new Date() : previous?.marketingConsentedAt ?? null,
-      whatsAppConsentedAt: input.whatsAppUpdates ? previous?.whatsAppConsentedAt ?? new Date() : previous?.whatsAppConsentedAt ?? null,
+      marketingConsentedAt: input.marketingEmails
+        ? previous?.marketingEmails
+          ? previous.marketingConsentedAt ?? nextConsentTimestamp(null)
+          : nextConsentTimestamp(previous?.marketingConsentedAt)
+        : previous?.marketingConsentedAt ?? null,
+      whatsAppConsentedAt: input.whatsAppUpdates
+        ? previous?.whatsAppUpdates
+          ? previous.whatsAppConsentedAt ?? nextConsentTimestamp(null)
+          : nextConsentTimestamp(previous?.whatsAppConsentedAt)
+        : previous?.whatsAppConsentedAt ?? null,
     }, create: { userId, ...input,
-      marketingConsentedAt: input.marketingEmails ? new Date() : null,
-      whatsAppConsentedAt: input.whatsAppUpdates ? new Date() : null,
+      marketingConsentedAt: input.marketingEmails ? nextConsentTimestamp(null) : null,
+      whatsAppConsentedAt: input.whatsAppUpdates ? nextConsentTimestamp(null) : null,
     } })
     const consentChanged = (previous?.marketingEmails ?? false) !== input.marketingEmails || (previous?.whatsAppUpdates ?? false) !== input.whatsAppUpdates
     await tx.auditLog.create({ data: { actorId: userId, action: 'CUSTOMER_NOTIFICATION_PREFERENCES_UPDATED',
