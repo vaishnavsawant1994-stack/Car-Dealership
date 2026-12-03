@@ -11,6 +11,7 @@
 - Image processing and retryable cleanup for local/S3 adapters are implemented. Provider behavior has not yet been verified against an isolated storage account.
 - Current aggregate PR #38 head `2264065800338a3c848306f69f4705b52f221053` passed exact-head CI, including isolated PostgreSQL migration/seed, lint, type-check, tests, production build, and browser acceptance: [run 47091026026](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47091026026). The exact-head full-history secret scan passed: [run 47091025468](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47091025468).
 - P1-05 migration safety is hardened: PR #68 preflights ambiguous active primary showrooms before the legacy ownership backfill, and PR #67 enforces the single-active-primary invariant at the database level. Both are merged into the development integration and validated by isolated CI.
+- Follow-up PR #71 adds a disposable CI backup/restore drill; exact-head run [47097849215](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47097849215) passed. It restores a seeded test database and verifies table row counts and Prisma history. This does not replace an operational staging restore drill.
 
 ## F: checkout and P1-05 reconciliation
 
@@ -23,7 +24,7 @@
 - Validate Prisma migration-engine history on a confirmed isolated preview runtime. The protected preview project has no deployment and the fresh isolated database branch is empty; no hosted migration has been run.
 - Recover the staging administrator through the private recovery path.
 - Configure isolated storage credentials and verify image upload, variants, cleanup, access policy, scanning, retention, and backup against an isolated storage account.
-- Produce backup/restore, monitoring, and rollback evidence.
+- Produce operational backup/restore, monitoring, and rollback evidence; CI-only backup/restore coverage is now available in PR #71.
 - Complete protected staging browser, responsive, and role acceptance while preserving SSO.
 - Obtain explicit owner release acceptance before any staging migration, production deployment, or client-facing demo.
 
