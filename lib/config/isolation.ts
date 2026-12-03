@@ -37,7 +37,8 @@ export function assertAllowedDatabaseUrl(connectionString: string, purpose: stri
     throw new Error(`Car-Dealership refused a legacy source-looking database target for ${purpose}.`)
   }
   if (env === 'local' || env === 'test') {
-    if (!local || !['car_dealership_dev', 'car_dealership_test'].includes(database)) {
+    const ciRestoreDatabase = env === 'test' && process.env.CI === 'true' && database === 'car_dealership_test_restore'
+    if (!local || (!['car_dealership_dev', 'car_dealership_test'].includes(database) && !ciRestoreDatabase)) {
       throw new Error(`Only isolated local/test databases are allowed for ${purpose}.`)
     }
   } else {

@@ -69,5 +69,8 @@ describe('Car-Dealership database isolation preflight', () => {
     process.env.CI = 'true'
     expect(() => assertAllowedDatabaseUrl('postgresql://postgres:postgres@localhost:5432/car_dealership_test', 'ci')).not.toThrow()
     expect(() => assertAllowedDatabaseUrl('postgresql://postgres:postgres@localhost:5432/deccan_wheels', 'ci')).toThrow()
+    expect(() => assertAllowedDatabaseUrl('postgresql://postgres:postgres@localhost:5432/car_dealership_test_restore', 'ci restore')).not.toThrow()
+    delete process.env.CI
+    expect(() => assertAllowedDatabaseUrl('postgresql://postgres:postgres@localhost:5432/car_dealership_test_restore', 'local restore')).toThrow()
   })
 })

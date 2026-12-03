@@ -56,6 +56,8 @@ jobs:
         run: |
           npx prisma migrate deploy
           npm run db:seed:ci
+      - name: Verify isolated PostgreSQL backup and restore
+        run: npx tsx scripts/verify-ci-backup-restore.ts "$RUNNER_TEMP/car-dealership-${GITHUB_RUN_ID}.dump"
       - name: Lint
         run: npm run lint
       - name: Type-check
