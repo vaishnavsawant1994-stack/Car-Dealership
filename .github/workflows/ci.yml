@@ -46,20 +46,7 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install dependencies
-        run: |
-          npm install --global npm@11.21.3
-          npm --version
-          npm update --package-lock-only --ignore-scripts
-          npm ci
-      - name: Emit updated lockfile candidate
-        run: |
-          node -e 'const fs=require("node:fs"); process.stdout.write("P21_LOCKFILE_START\\n"+fs.readFileSync("package-lock.json","utf8")+"\\nP21_LOCKFILE_END\\n")'
-      - name: Upload audit-fixed lockfile candidate
-        uses: actions/upload-artifact@v4
-        with:
-          name: p21-audit-fixed-package-lock
-          path: package-lock.json
-          retention-days: 1
+        run: npm ci
       - name: Summarize dependency advisories
         continue-on-error: true
         run: |
