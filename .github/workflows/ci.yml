@@ -53,6 +53,9 @@ jobs:
           npm --version
           npm update --package-lock-only --ignore-scripts
           npm ci
+      - name: Emit updated lockfile candidate
+        run: |
+          node -e 'const fs=require("node:fs"); process.stdout.write("P21_LOCKFILE_START\\n"+fs.readFileSync("package-lock.json","utf8")+"\\nP21_LOCKFILE_END\\n")'
       - name: Upload audit-fixed lockfile candidate
         uses: actions/upload-artifact@v4
         with:
