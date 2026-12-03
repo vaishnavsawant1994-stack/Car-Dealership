@@ -14,9 +14,10 @@ const connectionString = process.env.DATABASE_URL
 if (process.env.CI !== 'true' || process.env.APP_ENV !== 'test' || process.env.NODE_ENV !== 'test' || !connectionString) {
   throw new Error('Database backup/restore verification is restricted to the isolated CI test environment.')
 }
+const sourceConnectionString = connectionString
 
-assertAllowedDatabaseUrl(connectionString, 'CI backup source')
-const sourceUrl = new URL(connectionString)
+assertAllowedDatabaseUrl(sourceConnectionString, 'CI backup source')
+const sourceUrl = new URL(sourceConnectionString)
 if (!['localhost', '127.0.0.1', '::1'].includes(sourceUrl.hostname) ||
     decodeURIComponent(sourceUrl.pathname.slice(1)) !== sourceDatabaseName) {
   throw new Error('Backup source must be car_dealership_test on loopback.')
@@ -71,7 +72,7 @@ async function getPublicTableCounts(databaseUrl: string): Promise<Record<string,
 }
 
 async function verifyBackupRestore(): Promise<void> {
-  const adminPool = new Pool({ connectionString, max: 1, connectionTimeoutMillis: 10_000 })
+  const adminPool = new Pool({ connectionString: sourceConnectionString, max: 1, connectionTimeoutMillis: 10_000 })
   try {
     await adminPool.query(`CREATE DATABASE "${restoreDatabaseName}" TEMPLATE template0`)
   } finally {
@@ -90,7 +91,7 @@ async function verifyBackupRestore(): Promise<void> {
   ])
 
   const [sourceCounts, restoredCounts] = await Promise.all([
-    getPublicTableCounts(connectionString),
+    getPublicTableCounts(sourceConnectionString),
     getPublicTableCounts(restoreUrl.toString()),
   ])
   if (JSON.stringify(sourceCounts) !== JSON.stringify(restoredCounts)) {
