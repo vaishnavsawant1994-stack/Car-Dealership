@@ -1,16 +1,15 @@
 # Car Dealership development integration status
 
-P6–P20 work is organized in dependency-ordered open pull requests #38–#52, with open scope follow-ups #53–#55. None is merged to main. The integration candidate has not been migrated to existing staging or production or deployed. Migration SQL was validated on a fresh temporary child branch of the isolated Neon preview project; Prisma migration-engine bookkeeping remains unverified.
+P7–P19 feature work is integrated in dependency order on `integration/phase1-phase5-development` at `965770f5b3948236904568edfb9304b42e615667`. Showroom follow-ups #53 and #55 are integrated as well. Aggregate PR #38 remains open to `main`; P20 evidence PR #52 remains open. No staging or production migration or deployment has occurred.
 
-The P6–P20 roadmap, exact CI evidence, deployment boundaries, and remaining approval gates are recorded in [CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md](CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md). Current production readiness is summarized in [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
+The development branch has exact-head CI evidence for isolated database migration/seed, lint, type-check, tests, production builds, and browser acceptance across its P7–P19 feature PRs. The current per-phase results and release boundaries are in [CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md](CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md). Current release gates are summarized in [PRODUCTION_READINESS.md](PRODUCTION_READINESS.md).
 
-The local/F: P1-05 work remains preserved and requires explicit reconciliation against the consolidated role and showroom policy work before release. No role change, migration, staging bypass, or production deployment is authorized by these draft PRs.
+The F: checkout and its local databases remain untouched. The current session cannot access that checkout; P1-05 local work must be reconciled when access is available. Existing Vercel staging SSO remains enabled, and the separate roadmap preview has no deployment.
 
-## Required before deployment
+## Remaining before deployment
 
-- Repository remains public at the owner's direction. Complete the historical credential exposure scan and remediate any confirmed exposure before deployment.
-- Secure staging administrator recovery through private masked input.
-- Reconcile P1-05 and complete the broader query and derived-record branch/assignment isolation audit.
-- Complete Prisma-engine migration validation and isolated image-storage checks; the current preview child branch validates SQL only and is not a runtime target.
-- Complete protected staging desktop/mobile/browser acceptance, backup/restore, monitoring, and rollback.
-- Obtain explicit release approval before staging migration, deployment, or client-facing demo.
+- Reconcile F: P1-05 work and finish the broader showroom, assignment, and derived-record isolation audit.
+- Complete isolated preview Prisma migration-engine validation, isolated object-storage validation, backup/restore, monitoring, and rollback.
+- Recover the staging administrator through private masked input.
+- Complete protected staging browser, responsive, and role acceptance.
+- Obtain explicit release acceptance before staging migration, deployment, or client-facing demo.
