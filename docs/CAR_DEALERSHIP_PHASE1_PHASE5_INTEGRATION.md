@@ -1,27 +1,24 @@
-# Car Dealership — Phase 1–5 integrated development candidate
+# Car Dealership — Phase 1–5 foundation within the cumulative development integration
 
-Branch: integration/phase1-phase5-development
+Branch: `integration/phase1-phase5-development`
 
-This is an integration and QA candidate, not a live product release. The original protected Vercel staging deployment is unchanged.
+The cumulative development branch includes P6–P19 feature work at `965770f5b3948236904568edfb9304b42e615667`. Aggregate PR #38 remains open to `main`. Existing Vercel staging remains SSO-protected and unchanged; no hosted database was migrated.
 
-## Included code
+## Included work
 
-- Phase 1: canonical routes, organisation profile, showroom/staff associations, staff account lifecycle, effective role-permission matrix, settings, notifications, audit timeline, catalog validation and cross-module safety tests.
-- Phase 2: procurement intake, acquisition inspection readiness and controlled conversion to unpublished vehicle inventory.
-- Phase 3: private 43-point vehicle condition checklist, separate administrator review, final reports/history and private evidence.
-- Phase 4: Customer 360, audited internal follow-ups, consent withdrawals and a non-destructive, manually verified data-rights request intake.
-- Phase 5: assignment-scoped sales enquiry/test-drive opportunity overview and private indicative INR quote snapshots. No invoice/payment/sale/contract is created.
-- CI includes isolated PostgreSQL migration tests, lint, TypeScript checking, unit/integration tests and an isolated Next.js production build.
+- Phase 1–5 foundation: canonical routes, showroom/staff associations, staff lifecycle, role-permission matrix, procurement, inspections, Customer 360, consent withdrawal, sales follow-up, and indicative INR quote drafts.
+- P6/P1-05: server-enforced role permissions, showroom assignments, resource scoping, and migration/CI coverage.
+- P7–P9: audited deal lifecycle, restricted internal finance worksheets, and deterministic payment simulation with no real provider or funds movement.
+- P10–P13: delivery preparation and transfer checklist, workshop orders, branch parts ledger, and internal after-sales tasks.
+- P14–P16: verified-customer purchase status and consent controls; newsletter enrollment and campaign delivery remain disabled.
+- P17–P19: showroom-scoped operational counts, retryable local/S3 image cleanup, and browser acceptance against the production build using disposable CI data.
+- P21/P22 follow-ups: showroom and assignment checks for inspection/quote history and private sell-request attachments.
 
-## Not complete or accepted
+## Remaining before release
 
-- Complete the P1-05 organization/showroom isolation audit across *all* staff APIs and database queries, including reconciliation of the owner's preserved local work.
-- Full sales deal lifecycle, contract/quote approval, GST/RTO accounting, payments/settlements, buyer delivery, workshop, parts inventory, after-sales, omnichannel communications and marketing analytics.
-- Customer verified self-service opt-in, secure data export or lawful erasure approvals, retention and private file antivirus scanning.
-- Client-grade responsive browser/pixel QA on all required routes, live authenticated tests, reliable backup/restore and staged rollback.
-- The repository remains public at the owner's direction. Staging Super Admin password recovery requires the owner to enter a new password securely.
-- No real customer messaging, real payment processing, unprotected public demo or staging schema deployment is authorized by this branch.
+- Reconcile the preserved F: P1-05 work when that checkout can be accessed; complete the broader resource, assignment, and derived-record isolation audit.
+- Validate Prisma migration-engine history on a confirmed isolated preview runtime and validate image storage against an isolated provider account.
+- Complete secure staging administrator recovery, backup/restore, monitoring, rollback, and protected desktop/mobile/role acceptance.
+- Obtain explicit release acceptance before staging migration, production deployment, or a public demo.
 
-## Integration order
-
-The existing feature PRs remain open for granular review; this branch is the single current code integration candidate, superseding the earlier Phase 1–4 review branch for new feature inclusion. Migrations and permission policies have CI coverage; the release ledger records the remaining deployment gates.
+No real customer messaging, payment capture, newsletter delivery, public demo, or staging schema deployment is enabled.

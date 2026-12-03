@@ -1,27 +1,26 @@
-# Production Readiness
+# Production readiness
 
-## Completed foundation
+**State: development integration candidate; not approved for staging migration, production release, or a public client demo.** P7–P19 are merged into `integration/phase1-phase5-development`; aggregate PR #38 remains open to `main`. No production or existing protected staging configuration or database was changed.
 
-- Next.js App Router public website and responsive shared interface
-- PostgreSQL Docker development environment
-- Prisma migration history and deterministic catalogue seed
-- Database-backed homepage, inventory, vehicle details, brands, body types and search
-- Server-side filtering, sorting and pagination
-- Persisted vehicle enquiries and test-drive requests
-- Public-safe API errors, loading states, 404 behavior and canonical redirects
-- Unit, PostgreSQL integration and Playwright coverage for the inventory milestone
+## Implemented product work
 
-## Remaining production work
+- Existing public inventory and vehicle experience, responsive customer and staff applications, authentication, admin operations, and role/showroom policy foundations.
+- Internal deal lifecycle, finance worksheets, deterministic sandbox payment simulation, delivery preparation, workshop, parts inventory, and after-sales tasks.
+- Verified customer purchase status and audited channel consent controls. Marketing signup and campaign delivery remain disabled.
+- Showroom-scoped operational counts that exclude customer PII and financial values; current filters follow linked showroom ownership through sales deal, inquiry, vehicle, delivery, and after-sales relationships.
+- Image processing and cleanup for local/S3 adapters, with retryable database cleanup if object deletion fails. Provider behavior has not been verified against an isolated bucket.
+- CI covers disposable PostgreSQL migration/seed, lint, type checks, tests, production build, and browser acceptance. These checks do not replace protected staging acceptance.
 
-- Authentication, customer account workflows and role enforcement
-- Admin inventory/content management and tagged cache invalidation
-- Authenticated favourites and compare workflow
-- Object storage for vehicle media and private documents
-- Transactional email delivery and staff notifications
-- Rate limiting, bot controls and additional CSRF review
-- Production database backup/restore drills and secret management
-- Observability, deployment configuration and final visual-regression baselines
+## Release gates
 
-## Next recommended phase
+- [ ] Reconcile and verify the preserved F: P1-05 edits; the current session cannot access F:.
+- [ ] Finish the broader resource, assignment, and derived-record showroom isolation audit. Follow-ups #53/#55 are integrated; P23 follow-up #59 remains open.
+- [ ] Complete historical credential scanning and remediate confirmed exposures (PR #60).
+- [ ] Complete secure staging administrator recovery through private masked input.
+- [ ] Validate image upload/storage/variants/cleanup against an isolated S3-compatible account with approved credentials.
+- [ ] Validate Prisma migration-engine bookkeeping against a confirmed isolated preview runtime. The current preview database URL points to an empty branch; the SQL validation child is not a runtime target.
+- [ ] Complete protected desktop/mobile/browser/role acceptance while preserving Vercel SSO.
+- [ ] Complete backup/restore, monitoring, and tested rollback evidence.
+- [ ] Obtain explicit release acceptance before staging migration, production deployment, or public demo.
 
-Build authentication and the admin vehicle-management workflow against the established inventory schema. Add tagged revalidation after admin mutations before introducing longer-lived public caching.
+Live payment capture, external messaging, newsletter delivery, and production migrations remain unavailable in the development integration. See [CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md](CAR_DEALERSHIP_P6-P20_RELEASE_LEDGER.md) for phase evidence and current boundaries.
