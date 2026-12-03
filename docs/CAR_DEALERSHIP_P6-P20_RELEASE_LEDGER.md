@@ -1,6 +1,6 @@
 # Car Dealership P6–P20 release ledger
 
-**Updated 2026-12-03.** P6–P20 and the follow-up isolation, dependency, secret-scanning, and exact-target database-preflight changes are integrated on `integration/phase1-phase5-development` at `9218e9899d6b0b2b8de951a9a5a95efd26b959ec`. PRs #39–#52, #53/#55/#59, #60, #63, and #65 are merged into this development branch. Aggregate PR #38 remains open to `main`; nothing has been merged to `main`, staging, or production.
+**Updated 2026-12-03.** P6–P20 and follow-up hardening PRs #39–#52, #53/#55/#59, and #60–#68 are merged on `integration/phase1-phase5-development`. Aggregate PR #38 remains open to `main`; nothing has been merged to `main`, staging, or production.
 
 ## Dependency-ordered slices
 
@@ -34,6 +34,12 @@ These checks cover isolated PostgreSQL migration/seed, lint, type-check, tests, 
 - The protected preview migration configuration was not changed. Earlier attempts to point Vercel at the validation child were denied.
 - Showroom/assignment follow-ups #53/#55 and operational-write scope fix #59 are merged. Dependency security fix #63 is merged; exact-head CI [47078842553](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47078842553) passed with zero dependency audit findings. PR #61 was closed as superseded. Commercial database preflight #65 is merged with exact project/host/database checks; its CI and history scan [47082068014](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47082068014) and [47082067996](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47082067996) passed. Old PR #54 was closed as superseded. No commercial target is configured.
 - F: main checkout `codex/remove-seeded-password-default` is clean at `7d79a05`; the separate P1-05 worktree `codex/p1-05-role-access-matrix` is clean at `719a111`. P1-05 functional source commit `2232201` is an ancestor of the integration branch. Its latest local commit `719a111` changes only the P1-05 status document and remains local; both worktrees and the local database were left untouched. The integrated access matrix includes later role additions, so the older local UI was not overlaid.
+
+## Post-P20 migration safety follow-up
+
+- PR #67 enforces at most one active primary showroom at the database boundary; exact-head isolated CI passed.
+- PR #68 places a fail-closed duplicate-primary preflight before the P1-05 showroom ownership backfill, preventing ambiguous records from being assigned by an arbitrary primary-showroom choice. Exact-head isolated migration/seed, lint, type-check, tests, production build, and browser CI passed in [run 47089166842](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47089166842); the full-history secret scan passed in [run 47089167050](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47089167050).
+- F: main and P1-05 worktrees remain clean and the local database remains untouched. The public repository remains public per the owner’s direction.
 
 ## Remaining release work
 
