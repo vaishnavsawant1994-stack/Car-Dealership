@@ -9,6 +9,9 @@ datasource db {
 enum UserRole {
   CUSTOMER
   SALES
+  FINANCE
+  WORKSHOP
+  PARTS_MANAGER
   OPERATIONS
   CONTENT_MANAGER
   ADMIN
@@ -122,6 +125,30 @@ enum VehicleStatus {
   ARCHIVED
 }
 
+enum SalesDealStatus {
+  OPEN
+  NEGOTIATION
+  WON
+  LOST
+  CANCELLED
+}
+
+enum SalesDealAcceptanceMethod {
+  SIGNED_ORDER_FORM
+  CUSTOMER_EMAIL
+  IN_PERSON_CONFIRMATION
+}
+
+enum SalesDealLossReason {
+  CUSTOMER_DECLINED
+  PURCHASED_ELSEWHERE
+  FINANCING_NOT_READY
+  VEHICLE_UNAVAILABLE
+  NO_RESPONSE
+  DUPLICATE
+  OTHER
+}
+
 enum VehicleImageCategory {
   EXTERIOR
   INTERIOR
@@ -151,6 +178,21 @@ enum TestDriveStatus {
   NO_SHOW
 }
 
+enum VehicleInspectionStatus {
+  DRAFT
+  IN_PROGRESS
+  READY_FOR_REVIEW
+  APPROVED
+  REJECTED
+}
+
+enum VehicleCheckResult {
+  NOT_CHECKED
+  PASS
+  FAIL
+  NOT_APPLICABLE
+}
+
 model User {
   id                      String                        @id @default(cuid())
   name                    String?
@@ -178,10 +220,30 @@ model User {
   assignedContactMessages ContactMessage[]              @relation("AssignedContactMessages")
   createdVehicles         Vehicle[]                     @relation("VehicleCreatedBy")
   updatedVehicles         Vehicle[]                     @relation("VehicleUpdatedBy")
+  performedInspections    VehicleInspection[]           @relation("VehicleInspectionInspector")
+  reviewedInspections     VehicleInspection[]           @relation("VehicleInspectionReviewer")
+  uploadedInspectionEvidence VehicleInspectionEvidence[] @relation("InspectionEvidenceUploader")
   vehicleStatusChanges    VehicleStatusHistory[]
   operationalMessages     OperationalMessage[]
   operationalActivities   OperationalActivity[]
   createdFollowUps        OperationalFollowUp[]         @relation("FollowUpCreatedBy")
+  authoredSalesQuoteDrafts SalesQuoteDraft[] @relation("SalesQuoteDraftAuthor")
+  createdSalesDeals        SalesDeal[]        @relation("SalesDealCreator")
+  assignedSalesDeals       SalesDeal[]        @relation("SalesDealAssignee")
+  salesDealEvents          SalesDealEvent[]   @relation("SalesDealEventActor")
+  financeDraftsCreated     SalesInvoiceDraft[] @relation("SalesInvoiceDraftCreator")
+  paymentSandboxAttempts   PaymentSandboxAttempt[] @relation("PaymentSandboxActor")
+  deliveryCasesCreated     DeliveryCase[] @relation("DeliveryCaseCreator")
+  assignedDeliveryCases    DeliveryCase[] @relation("DeliveryCaseAssignee")
+  deliveryChecklistActions DeliveryChecklistEntry[] @relation("DeliveryChecklistActor")
+  afterSalesTasksCreated AfterSalesTask[] @relation("AfterSalesTaskCreator")
+  afterSalesTasksAssigned AfterSalesTask[] @relation("AfterSalesTaskAssignee")
+  workshopOrdersCreated  WorkshopOrder[] @relation("WorkshopOrderCreator")
+  assignedWorkshopOrders WorkshopOrder[] @relation("WorkshopOrderAssignee")
+  workshopChecklistActions WorkshopChecklistEntry[] @relation("WorkshopChecklistActor")
+  partInventoryMovements PartInventoryMovement[] @relation("PartInventoryMovementActor")
+  workshopPartRequests WorkshopPartRequest[] @relation("WorkshopPartRequester")
+  workshopPartIssues WorkshopPartRequest[] @relation("WorkshopPartIssuer")
   assignedFollowUps       OperationalFollowUp[]         @relation("FollowUpAssignedTo")
   staffInvitationsSent    StaffInvitation[]             @relation("InvitationInviter")
   staffInvitation         StaffInvitation?              @relation("InvitationAcceptedUser")
@@ -190,6 +252,9 @@ model User {
   contentRevisions        ContentRevision[]             @relation("ContentRevisionAuthor")
   publishedRevisions      ContentRevision[]             @relation("ContentRevisionPublisher")
   auditLogs               AuditLog[]
+  showroomAssignments     ShowroomStaffAssignment[]
+  dataRightsRequests      CustomerDataRightsRequest[] @relation("DataRightsCustomer")
+  createdDataRightsRequests CustomerDataRightsRequest[] @relation("DataRightsStaffCreator")
   emailVerificationTokens EmailVerificationToken[]
   passwordResetTokens     PasswordResetToken[]
   notificationSettings    CustomerNotificationSettings?
@@ -322,6 +387,10 @@ model BodyType {
 
 model Vehicle {
   id                       String                 @id @default(cuid())
+  procurementRequestId     String?                @unique
+  procurementRequest       SellRequest?           @relation("ProcurementVehicle", fields: [procurementRequestId], references: [id], onDelete: Restrict)
+  showroomId               String?
+  showroom                 Showroom?              @relation(fields: [showroomId], references: [id], onDelete: Restrict)
   slug                     String                 @unique
   stockNumber              String                 @unique
   brandId                  String
@@ -373,9 +442,14 @@ model Vehicle {
   features                 VehicleFeature[]
   favorites                Favorite[]
   inquiries                Inquiry[]
+  salesQuoteDrafts         SalesQuoteDraft[]
+  salesDeals               SalesDeal[]
+  deliveryCases            DeliveryCase[]
+  workshopOrders           WorkshopOrder[]
   testDrives               TestDrive[]
   slugRedirects            VehicleSlugRedirect[]
   statusHistory            VehicleStatusHistory[]
+  conditionInspections     VehicleInspection[]
   createdBy                User?                  @relation("VehicleCreatedBy", fields: [createdById], references: [id], onDelete: SetNull)
   updatedBy                User?                  @relation("VehicleUpdatedBy", fields: [updatedById], references: [id], onDelete: SetNull)
   createdAt                DateTime               @default(now())
@@ -398,6 +472,7 @@ model Vehicle {
   @@index([publishedAt])
   @@index([scheduledPublishAt])
   @@index([updatedById])
+  @@index([showroomId, status, published])
   @@index([published, status])
   @@index([brandId, published, status])
   @@index([bodyTypeId, published, status])
@@ -504,6 +579,8 @@ model Favorite {
 
 model Inquiry {
   id                     String                      @id @default(cuid())
+  showroomId             String?
+  showroom               Showroom?                   @relation(fields: [showroomId], references: [id], onDelete: Restrict)
   referenceNumber        String                      @unique
   userId                 String?
   vehicleId              String?
@@ -523,6 +600,8 @@ model Inquiry {
   assignedTo             User?                       @relation("AssignedInquiries", fields: [assignedToId], references: [id], onDelete: SetNull)
   vehicle                Vehicle?                    @relation(fields: [vehicleId], references: [id], onDelete: SetNull)
   messages               CustomerEngagementMessage[]
+  salesQuoteDrafts        SalesQuoteDraft[]
+  salesDeals              SalesDeal[]
   createdAt              DateTime                    @default(now())
   updatedAt              DateTime                    @updatedAt
 
@@ -533,10 +612,13 @@ model Inquiry {
   @@index([priority])
   @@index([followUpAt])
   @@index([submittedAt])
+  @@index([showroomId, assignedToId, submittedAt])
 }
 
 model TestDrive {
   id                     String                      @id @default(cuid())
+  showroomId             String?
+  showroom               Showroom?                   @relation(fields: [showroomId], references: [id], onDelete: Restrict)
   referenceNumber        String                      @unique
   userId                 String?
   vehicleId              String
@@ -572,10 +654,14 @@ model TestDrive {
   @@index([followUpAt])
   @@index([preferredDate])
   @@index([submittedAt])
+  @@index([showroomId, assignedToId, submittedAt])
 }
 
 model SellRequest {
   id              String                  @id @default(cuid())
+  procuredVehicle Vehicle?                @relation("ProcurementVehicle")
+  showroomId      String?
+  showroom        Showroom?               @relation(fields: [showroomId], references: [id], onDelete: Restrict)
   referenceNumber String                  @unique
   userId          String?
   assignedToId    String?
@@ -609,6 +695,7 @@ model SellRequest {
   @@index([priority])
   @@index([followUpAt])
   @@index([createdAt])
+  @@index([showroomId, assignedToId, createdAt])
 }
 
 model SellRequestAttachment {
@@ -754,6 +841,8 @@ model ReferenceCounter {
 
 model ContactMessage {
   id              String               @id @default(cuid())
+  showroomId      String?
+  showroom        Showroom?            @relation(fields: [showroomId], references: [id], onDelete: Restrict)
   referenceNumber String               @unique
   name            String
   phone           String
@@ -776,6 +865,7 @@ model ContactMessage {
   @@index([priority])
   @@index([assignedToId])
   @@index([followUpAt])
+  @@index([showroomId, assignedToId, createdAt])
 }
 
 model NewsletterSubscriber {
@@ -856,6 +946,18 @@ model Showroom {
   isPrimary    Boolean  @default(false)
   createdAt    DateTime @default(now())
   updatedAt    DateTime @updatedAt
+  version      Int      @default(1)
+  staffAssignments ShowroomStaffAssignment[]
+  vehicles Vehicle[]
+  inquiries Inquiry[]
+  testDrives TestDrive[]
+  sellRequests SellRequest[]
+  contactMessages ContactMessage[]
+  salesDeals SalesDeal[]
+  deliveryCases DeliveryCase[]
+  afterSalesTasks AfterSalesTask[]
+  workshopOrders WorkshopOrder[]
+  partInventoryMovements PartInventoryMovement[]
 
   @@index([active])
   @@index([isPrimary])
@@ -948,6 +1050,20 @@ model AdminPreference {
   user                   User     @relation(fields: [userId], references: [id], onDelete: Cascade)
 }
 
+
+/** Explicit staff-to-showroom association; no duplicate branch or user table. */
+model ShowroomStaffAssignment {
+  id         String   @id @default(cuid())
+  showroomId String
+  userId     String
+  createdAt  DateTime @default(now())
+  showroom   Showroom @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  user       User     @relation(fields: [userId], references: [id], onDelete: Restrict)
+
+  @@unique([showroomId, userId])
+  @@index([userId])
+}
+
 model AuditLog {
   id           String   @id @default(cuid())
   actorId      String?
@@ -997,4 +1113,422 @@ model CapturedEmail {
 
   @@index([environment, createdAt])
   @@index([expiresAt])
+}
+
+
+model VehicleInspection {
+  id             String                  @id @default(cuid())
+  vehicleId      String
+  vehicle        Vehicle                 @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  inspectorId    String
+  inspector      User                    @relation("VehicleInspectionInspector", fields: [inspectorId], references: [id], onDelete: Restrict)
+  reviewerId     String?
+  reviewer       User?                   @relation("VehicleInspectionReviewer", fields: [reviewerId], references: [id], onDelete: SetNull)
+  status         VehicleInspectionStatus @default(DRAFT)
+  version        Int                     @default(1)
+  reviewNote     String?
+  submittedAt    DateTime?
+  reviewedAt     DateTime?
+  checks         VehicleInspectionCheck[]
+  evidence       VehicleInspectionEvidence[]
+  createdAt      DateTime                @default(now())
+  updatedAt      DateTime                @updatedAt
+
+  @@index([vehicleId, createdAt])
+  @@index([inspectorId, status])
+  @@index([status, updatedAt])
+}
+
+model VehicleInspectionCheck {
+  id           String              @id @default(cuid())
+  inspectionId String
+  inspection   VehicleInspection   @relation(fields: [inspectionId], references: [id], onDelete: Cascade)
+  code         String
+  category     String
+  result       VehicleCheckResult  @default(NOT_CHECKED)
+  remarks      String?
+  updatedAt    DateTime            @updatedAt
+
+  @@unique([inspectionId, code])
+  @@index([category])
+}
+
+
+model VehicleInspectionEvidence {
+  id           String            @id @default(cuid())
+  inspectionId String
+  inspection   VehicleInspection @relation(fields: [inspectionId], references: [id], onDelete: Restrict)
+  checkCode    String
+  storageKey   String            @unique
+  originalName String
+  mimeType     String
+  sizeBytes    Int
+  checksum     String
+  uploadedById String
+  uploadedBy   User              @relation("InspectionEvidenceUploader", fields: [uploadedById], references: [id], onDelete: Restrict)
+  createdAt    DateTime          @default(now())
+
+  @@unique([inspectionId, checksum])
+  @@index([inspectionId, checkCode, createdAt])
+}
+
+/** Internal indicative price worksheet. Never a tax invoice or public offer. */
+model SalesQuoteDraft {
+  id                 String   @id @default(cuid())
+  inquiryId          String
+  inquiry            Inquiry  @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+  vehicleId          String
+  vehicle            Vehicle  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  createdById        String
+  createdBy          User     @relation("SalesQuoteDraftAuthor", fields: [createdById], references: [id], onDelete: Restrict)
+  vehiclePrice       Int
+  discountAmount     Int      @default(0)
+  estimatedOtherFees Int      @default(0)
+  estimatedSubtotal  Int
+  currency           String   @default("INR")
+  note               String?
+  createdAt          DateTime @default(now())
+  salesDeal          SalesDeal?
+
+  @@index([inquiryId, createdAt])
+  @@index([vehicleId, createdAt])
+}
+
+/** Internal sales pipeline record only; it does not reserve or sell the vehicle. */
+model SalesDeal {
+  id                 String                    @id @default(cuid())
+  referenceNumber    String                    @unique
+  inquiryId          String
+  inquiry            Inquiry                   @relation(fields: [inquiryId], references: [id], onDelete: Restrict)
+  quoteDraftId       String                    @unique
+  quoteDraft         SalesQuoteDraft           @relation(fields: [quoteDraftId], references: [id], onDelete: Restrict)
+  vehicleId          String
+  vehicle            Vehicle                   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  showroomId         String?
+  showroom            Showroom?                 @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  assignedToId       String?
+  assignedTo         User?                     @relation("SalesDealAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById        String
+  createdBy          User                      @relation("SalesDealCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  status             SalesDealStatus           @default(OPEN)
+  version            Int                       @default(1)
+  acceptanceMethod   SalesDealAcceptanceMethod?
+  lossReason         SalesDealLossReason?
+  closedAt           DateTime?
+  events             SalesDealEvent[]
+  invoiceDraft       SalesInvoiceDraft?
+  deliveryCase       DeliveryCase?
+  createdAt          DateTime                  @default(now())
+  updatedAt          DateTime                  @updatedAt
+
+  @@index([showroomId, assignedToId, status, updatedAt])
+  @@index([vehicleId, status])
+  @@index([inquiryId, createdAt])
+}
+
+/** Append-only transition record with constrained codes and no freeform customer data. */
+model SalesDealEvent {
+  id               String                    @id @default(cuid())
+  dealId           String
+  deal             SalesDeal                 @relation(fields: [dealId], references: [id], onDelete: Cascade)
+  actorId          String
+  actor            User                      @relation("SalesDealEventActor", fields: [actorId], references: [id], onDelete: Restrict)
+  fromStatus       SalesDealStatus?
+  toStatus         SalesDealStatus
+  acceptanceMethod SalesDealAcceptanceMethod?
+  lossReason       SalesDealLossReason?
+  createdAt        DateTime                  @default(now())
+
+  @@index([dealId, createdAt])
+}
+
+enum SalesInvoiceDraftStatus {
+  DRAFT
+  VOID
+}
+
+/** Internal finance worksheet only; never a tax invoice or payment request. */
+model SalesInvoiceDraft {
+  id                 String                  @id @default(cuid())
+  referenceNumber    String                  @unique
+  dealId             String                  @unique
+  deal               SalesDeal               @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  createdById        String
+  createdBy          User                    @relation("SalesInvoiceDraftCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  status             SalesInvoiceDraftStatus @default(DRAFT)
+  version            Int                     @default(1)
+  vehicleTitle       String
+  stockNumber        String
+  vehiclePrice       Int
+  discountAmount     Int
+  estimatedOtherFees Int
+  estimatedSubtotal  Int
+  currency           String                  @default("INR")
+  paymentSimulations PaymentSandboxAttempt[]
+  createdAt          DateTime                @default(now())
+  updatedAt          DateTime                @updatedAt
+
+  @@index([status, createdAt])
+  @@index([createdById, createdAt])
+}
+
+enum PaymentSandboxOutcome {
+  APPROVED
+  DECLINED
+}
+
+/** Synthetic provider responses only; this table cannot represent real capture or settlement. */
+model PaymentSandboxAttempt {
+  id                 String                @id @default(cuid())
+  invoiceDraftId     String
+  invoiceDraft       SalesInvoiceDraft     @relation(fields: [invoiceDraftId], references: [id], onDelete: Restrict)
+  createdById        String
+  createdBy          User                  @relation("PaymentSandboxActor", fields: [createdById], references: [id], onDelete: Restrict)
+  idempotencyKey     String                @unique
+  simulatorReference String                @unique
+  amount             Int
+  currency           String                @default("INR")
+  outcome            PaymentSandboxOutcome
+  createdAt          DateTime              @default(now())
+
+  @@index([invoiceDraftId, createdAt])
+  @@index([createdById, createdAt])
+}
+
+enum DeliveryCaseStatus {
+  PREPARING
+  READY_FOR_HANDOVER
+  HANDED_OVER
+  CANCELLED
+}
+
+enum DeliveryChecklistCode {
+  CLEARED_PAYMENT_VERIFIED
+  CUSTOMER_DOCUMENTS_CHECKED
+  VEHICLE_PREPARATION_COMPLETE
+  INSURANCE_DOCUMENTS_READY
+  RC_TRANSFER_DOCUMENTS_READY
+}
+
+/** Operational handover record. Registration and transfer submission stay manual. */
+model DeliveryCase {
+  id             String                    @id @default(cuid())
+  referenceNumber String                   @unique
+  dealId         String                    @unique
+  deal           SalesDeal                 @relation(fields: [dealId], references: [id], onDelete: Restrict)
+  vehicleId      String
+  vehicle        Vehicle                   @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  showroomId     String?
+  showroom       Showroom?                 @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  assignedToId   String?
+  assignedTo     User?                     @relation("DeliveryCaseAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById    String
+  createdBy      User                      @relation("DeliveryCaseCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  status         DeliveryCaseStatus        @default(PREPARING)
+  version        Int                       @default(1)
+  items          DeliveryChecklistEntry[]
+  afterSalesTasks AfterSalesTask[]
+  createdAt      DateTime                  @default(now())
+  updatedAt      DateTime                  @updatedAt
+
+  @@index([showroomId, assignedToId, status, updatedAt])
+  @@index([vehicleId, status])
+}
+
+enum AfterSalesTaskType {
+  FIRST_SERVICE
+  WARRANTY_CHECK_IN
+  DOCUMENTS_CONFIRMATION
+  CUSTOMER_FEEDBACK
+}
+
+enum AfterSalesTaskStatus {
+  OPEN
+  COMPLETED
+}
+
+/** Internal post-handover follow-up; deliberately contains no customer contact details or message body. */
+model AfterSalesTask {
+  id             String             @id @default(cuid())
+  deliveryCaseId String
+  deliveryCase   DeliveryCase       @relation(fields: [deliveryCaseId], references: [id], onDelete: Cascade)
+  showroomId     String
+  showroom       Showroom           @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  type           AfterSalesTaskType
+  status         AfterSalesTaskStatus @default(OPEN)
+  dueAt          DateTime
+  completedAt    DateTime?
+  version        Int                @default(1)
+  assignedToId   String?
+  assignedTo     User?              @relation("AfterSalesTaskAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById    String
+  createdBy      User               @relation("AfterSalesTaskCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt      DateTime           @default(now())
+  updatedAt      DateTime           @updatedAt
+
+  @@unique([deliveryCaseId, type, dueAt])
+  @@index([showroomId, status, dueAt])
+  @@index([assignedToId, dueAt])
+}
+
+model DeliveryChecklistEntry {
+  id             String                 @id @default(cuid())
+  deliveryCaseId String
+  deliveryCase   DeliveryCase           @relation(fields: [deliveryCaseId], references: [id], onDelete: Cascade)
+  code           DeliveryChecklistCode
+  completedAt    DateTime?
+  completedById  String?
+  completedBy    User?                  @relation("DeliveryChecklistActor", fields: [completedById], references: [id], onDelete: SetNull)
+  version        Int                    @default(1)
+
+  @@unique([deliveryCaseId, code])
+  @@index([code, completedAt])
+}
+
+enum WorkshopJobType {
+  SERVICE
+  REPAIR
+  DIAGNOSTIC
+}
+
+enum WorkshopOrderStatus {
+  OPEN
+  SCHEDULED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
+}
+
+enum WorkshopChecklistCode {
+  INTAKE_INSPECTION_COMPLETE
+  DIAGNOSIS_RECORDED
+  SERVICE_WORK_COMPLETE
+  SAFETY_REVIEW_COMPLETE
+}
+
+/** Internal workshop job card; excludes customer contact, inventory and billing data. */
+model WorkshopOrder {
+  id             String                   @id @default(cuid())
+  referenceNumber String                  @unique
+  vehicleId      String
+  vehicle        Vehicle                  @relation(fields: [vehicleId], references: [id], onDelete: Restrict)
+  showroomId     String?
+  showroom       Showroom?                @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  assignedToId   String?
+  assignedTo     User?                    @relation("WorkshopOrderAssignee", fields: [assignedToId], references: [id], onDelete: SetNull)
+  createdById    String
+  createdBy      User                     @relation("WorkshopOrderCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  jobType        WorkshopJobType
+  status         WorkshopOrderStatus      @default(OPEN)
+  version        Int                      @default(1)
+  checklist      WorkshopChecklistEntry[]
+  partsRequests  WorkshopPartRequest[]
+  partMovements  PartInventoryMovement[]
+  createdAt      DateTime                 @default(now())
+  updatedAt      DateTime                 @updatedAt
+
+  @@index([showroomId, assignedToId, status, updatedAt])
+  @@index([vehicleId, status])
+}
+
+enum WorkshopPartRequestStatus {
+  REQUESTED
+  ISSUED
+  CANCELLED
+}
+
+model InventoryPart {
+  id          String                    @id @default(cuid())
+  sku         String                    @unique
+  name        String
+  unit        String                    @default("each")
+  active      Boolean                   @default(true)
+  movements   PartInventoryMovement[]
+  requests    WorkshopPartRequest[]
+  createdAt   DateTime                  @default(now())
+  updatedAt   DateTime                  @updatedAt
+
+  @@index([active, name])
+}
+
+model PartInventoryMovement {
+  id              String        @id @default(cuid())
+  partId          String
+  part            InventoryPart @relation(fields: [partId], references: [id], onDelete: Restrict)
+  showroomId      String
+  showroom        Showroom      @relation(fields: [showroomId], references: [id], onDelete: Restrict)
+  workshopOrderId String?
+  workshopOrder   WorkshopOrder? @relation(fields: [workshopOrderId], references: [id], onDelete: Restrict)
+  quantityDelta   Decimal       @db.Decimal(12, 2)
+  reason          String
+  reference       String?
+  createdById     String
+  createdBy       User          @relation("PartInventoryMovementActor", fields: [createdById], references: [id], onDelete: Restrict)
+  createdAt       DateTime      @default(now())
+
+  @@index([showroomId, partId, createdAt])
+  @@index([workshopOrderId, createdAt])
+}
+
+model WorkshopPartRequest {
+  id              String                     @id @default(cuid())
+  workshopOrderId String
+  workshopOrder   WorkshopOrder              @relation(fields: [workshopOrderId], references: [id], onDelete: Cascade)
+  partId          String
+  part            InventoryPart              @relation(fields: [partId], references: [id], onDelete: Restrict)
+  requestedById   String
+  requestedBy     User                       @relation("WorkshopPartRequester", fields: [requestedById], references: [id], onDelete: Restrict)
+  quantity        Decimal                    @db.Decimal(12, 2)
+  status          WorkshopPartRequestStatus  @default(REQUESTED)
+  version         Int                        @default(1)
+  issuedAt        DateTime?
+  issuedById      String?
+  issuedBy        User?                      @relation("WorkshopPartIssuer", fields: [issuedById], references: [id], onDelete: SetNull)
+  createdAt       DateTime                   @default(now())
+  updatedAt       DateTime                   @updatedAt
+
+  @@index([workshopOrderId, status, createdAt])
+  @@index([partId, status])
+}
+
+model WorkshopChecklistEntry {
+  id              String               @id @default(cuid())
+  workshopOrderId String
+  workshopOrder   WorkshopOrder        @relation(fields: [workshopOrderId], references: [id], onDelete: Cascade)
+  code            WorkshopChecklistCode
+  completedAt     DateTime?
+  completedById   String?
+  completedBy     User?                @relation("WorkshopChecklistActor", fields: [completedById], references: [id], onDelete: SetNull)
+  version         Int                  @default(1)
+
+  @@unique([workshopOrderId, code])
+  @@index([code, completedAt])
+}
+
+enum CustomerDataRightsKind {
+  ACCESS
+  RECTIFICATION
+  ERASURE
+}
+
+enum CustomerDataRightsStatus {
+  PENDING_ID_VERIFICATION
+  UNDER_MANUAL_REVIEW
+  RESOLVED
+  REJECTED
+}
+
+model CustomerDataRightsRequest {
+  id          String                   @id @default(cuid())
+  customerId  String
+  customer    User                     @relation("DataRightsCustomer", fields: [customerId], references: [id], onDelete: Restrict)
+  createdById String
+  createdBy   User                     @relation("DataRightsStaffCreator", fields: [createdById], references: [id], onDelete: Restrict)
+  kind        CustomerDataRightsKind
+  status      CustomerDataRightsStatus @default(PENDING_ID_VERIFICATION)
+  createdAt   DateTime                 @default(now())
+  updatedAt   DateTime                 @updatedAt
+
+  @@index([customerId, createdAt])
+  @@index([status, createdAt])
 }
