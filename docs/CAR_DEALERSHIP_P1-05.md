@@ -1,6 +1,6 @@
 # P1-05 — Roles & Access Matrix
 
-**Status as of 2026-12-03:** Functional P1-05 source commit `223220110243bb7415dc22d5bd1634cdead5b7e0` is an ancestor of the current development integration head `9218e9899d6b0b2b8de951a9a5a95efd26b959ec`; P1-05 source and follow-up isolation changes are integrated in aggregate PR #38, which remains open to `main`. The F: main checkout is clean on `codex/remove-seeded-password-default` at `7d79a05`; the separate P1-05 worktree is clean on `codex/p1-05-role-access-matrix` at `719a111`. The local P1-05 commit `719a111` changes only this status document; its code source is already integrated. Both worktrees and the local database were left untouched. No hosted migration or deployment was performed.
+**Status as of 2026-12-03:** Functional P1-05 source commit `223220110243bb7415dc22d5bd1634cdead5b7e0` is integrated on the development branch in aggregate PR #38; P1-05 source and follow-up isolation changes are integrated in aggregate PR #38, which remains open to `main`. The F: main checkout is clean on `codex/remove-seeded-password-default` at `7d79a05`; the separate P1-05 worktree is clean on `codex/p1-05-role-access-matrix` at `719a111`. The local P1-05 commit `719a111` changes only this status document; its code source is already integrated. Both worktrees and the local database were left untouched. No hosted migration or deployment was performed.
 
 ## Scope and source of truth
 
@@ -74,3 +74,8 @@ The newsletter subscriber PATCH endpoint previously used `newsletter.view` for a
 ## Local P1-05 reconciliation evidence (2026-12-03)
 
 The F: checkout's current P1-05 source commit `223220110243bb7415dc22d5bd1634cdead5b7e0` appears in the current integration commit history. The local main checkout commit `7d79a0541ce3bf599e6348a819cea4a112284127` is also in that history. Read-only comparison found the integrated showroom policy, dashboard, export, scope helper, and showroom-staff database-test files match the local source versions; the integrated access matrix page and role definitions have since expanded for later phases. The local P1-05 worktree's `719a111` status-document commit was not pushed; this updated status note records its reconciliation without modifying either local worktree.
+
+
+## P1-05 migration safety follow-up (2026-12-03)
+
+PR #68 adds a fail-closed preflight ordered before the resource showroom backfill; PR #67 enforces the single-active-primary invariant with a database index. Both are merged into the development integration. Exact-head CI passed the isolated migration/seed and full quality workflow. Hosted migration-engine validation and protected staging role acceptance remain release work; the local F: worktrees and database remain untouched.
