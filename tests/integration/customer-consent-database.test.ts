@@ -11,7 +11,7 @@ import { updateCustomerNotificationSettings } from '@/lib/crm/customer-settings-
 afterAll(async () => prisma.$disconnect())
 
 describe('P15 isolated PostgreSQL customer consent controls', () => {
-  it('records customer opt-in, later opt-out, and preserves consent history', async () => {
+  it('records the latest opt-in across opt-out and re-opt-in while preserving history', async () => {
     if (process.env.APP_ENV !== 'test' || !process.env.DATABASE_URL?.includes('/car_dealership_test')) {
       throw new Error('Customer privacy integration tests require isolated CI PostgreSQL.')
     }
@@ -51,13 +51,15 @@ describe('P15 isolated PostgreSQL customer consent controls', () => {
       })
       expect(reOptIn.type).toBe('updated')
       if (reOptIn.type !== 'updated') return
-      expect(reOptIn.data.marketingConsentedAt).toEqual(originalConsent)
+      expect(reOptIn.data.marketingConsentedAt).toBeInstanceOf(Date)
+      expect(reOptIn.data.marketingConsentedAt!.getTime()).toBeGreaterThan(originalConsent!.getTime())
+      const latestConsent = reOptIn.data.marketingConsentedAt
       expect((await withdrawCustomerMarketingConsent(customer.id, actor.id, 'marketingEmails')).type).toBe('withdrawn')
       expect((await withdrawCustomerMarketingConsent(customer.id, actor.id, 'marketingEmails')).type).toBe('already-withdrawn')
       const settings = await prisma.customerNotificationSettings.findUniqueOrThrow({ where: { userId: customer.id } })
       expect(settings.marketingEmails).toBe(false)
       expect(settings.whatsAppUpdates).toBe(true)
-      expect(settings.marketingConsentedAt).toEqual(originalConsent)
+      expect(settings.marketingConsentedAt).toEqual(latestConsent)
       expect(await prisma.auditLog.count({ where: { entity: 'CustomerNotificationSettings', entityId: customer.id,
         action: 'CUSTOMER_NOTIFICATION_PREFERENCES_UPDATED' } })).toBe(3)
       const preferenceAudit = await prisma.auditLog.findFirstOrThrow({ where: { entity: 'CustomerNotificationSettings', entityId: customer.id,
