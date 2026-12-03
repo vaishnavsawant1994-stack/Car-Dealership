@@ -46,8 +46,6 @@ jobs:
           cache: npm
           cache-dependency-path: package-lock.json
       - name: Install dependencies
-        run: npm ci
-      - name: Generate semver-safe audit fix candidate
         run: |
           npm install --global npm@11.21.3
           npm --version
