@@ -9,14 +9,20 @@ import { prisma } from '@/lib/db/prisma'
 export async function getShowroomAnalytics(actor: AdminActor) {
   const scope = await getActorShowroomScope(actor)
   const showroom = showroomScopeWhere(scope)
-  const vehicleShowroom = scope.global ? {} : { vehicle: { is: { showroomId: { in: [...scope.showroomIds] } } } }
+  const vehicleShowroom = scope.global ? {} : { vehicle: { is: showroom } }
+  const linkedDealScope = scope.global ? {} : { inquiry: { is: showroom }, vehicle: { is: showroom } }
   const since = new Date(Date.now() - 30 * 24 * 60 * 60 * 1000)
   const [salesDeals, deliveries, workshopOrders, afterSalesTasks] = await Promise.all([
-    prisma.salesDeal.findMany({ where: { ...showroom, ...vehicleShowroom, createdAt: { gte: since } }, select: { status: true } }),
-    prisma.deliveryCase.findMany({ where: { ...showroom, ...vehicleShowroom }, select: { status: true } }),
+    prisma.salesDeal.findMany({ where: { ...showroom, ...linkedDealScope, createdAt: { gte: since } }, select: { status: true } }),
+    prisma.deliveryCase.findMany({ where: { ...showroom, ...vehicleShowroom,
+      ...(!scope.global ? { deal: { is: { ...showroom, ...linkedDealScope } } } : {}) }, select: { status: true } }),
     prisma.workshopOrder.findMany({ where: { ...showroom, ...vehicleShowroom }, select: { status: true } }),
     prisma.afterSalesTask.findMany({ where: { ...showroom,
-      ...(!scope.global ? { deliveryCase: { is: vehicleShowroom } } : {}) }, select: { status: true } }),
+      ...(!scope.global ? { deliveryCase: { is: {
+        ...showroom,
+        ...vehicleShowroom,
+        deal: { is: { ...showroom, ...linkedDealScope } },
+      } } } : {}) }, select: { status: true } }),
   ])
   const counts = (rows: Array<{ status: string }>) => {
     const grouped = new Map<string, number>()
