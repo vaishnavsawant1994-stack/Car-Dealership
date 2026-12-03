@@ -47,6 +47,16 @@ jobs:
           cache-dependency-path: package-lock.json
       - name: Install dependencies
         run: npm ci
+      - name: Generate semver-safe audit fix candidate
+        run: |
+          npm audit fix --package-lock-only --ignore-scripts
+          npm ci
+      - name: Upload audit-fixed lockfile candidate
+        uses: actions/upload-artifact@v4
+        with:
+          name: p21-audit-fixed-package-lock
+          path: package-lock.json
+          retention-days: 1
       - name: Summarize dependency advisories
         continue-on-error: true
         run: |
