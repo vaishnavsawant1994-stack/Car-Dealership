@@ -49,6 +49,8 @@ jobs:
         run: npm ci
       - name: Generate semver-safe audit fix candidate
         run: |
+          npm install --global npm@latest
+          npm --version
           npm update --package-lock-only --ignore-scripts
           npm ci
       - name: Upload audit-fixed lockfile candidate
