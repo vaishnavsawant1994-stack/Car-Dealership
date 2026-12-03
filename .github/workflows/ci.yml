@@ -49,7 +49,7 @@ jobs:
         run: npm ci
       - name: Generate semver-safe audit fix candidate
         run: |
-          npm audit fix --package-lock-only --ignore-scripts
+          npm audit fix --ignore-scripts
           npm ci
       - name: Upload audit-fixed lockfile candidate
         uses: actions/upload-artifact@v4
