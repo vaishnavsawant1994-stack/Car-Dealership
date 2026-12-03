@@ -131,4 +131,11 @@ describe('P1-03 branch and showroom lifecycle in isolated PostgreSQL', () => {
       where: { action: 'SHOWROOM_STAFF_REMOVED', entityId: branchId },
     })).toBe(1)
   })
+  it('enforces one active primary showroom at the database boundary', async () => {
+    await prisma.showroom.findFirstOrThrow({ where: { active: true, isPrimary: true }, select: { id: true } })
+    await expect(prisma.showroom.create({
+      data: { ...showroomData('P103 Duplicate Primary'), isPrimary: true },
+    })).rejects.toThrow()
+  })
+
 })
