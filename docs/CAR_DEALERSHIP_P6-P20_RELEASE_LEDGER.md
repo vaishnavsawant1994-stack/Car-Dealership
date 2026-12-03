@@ -1,6 +1,6 @@
 # Car Dealership P6–P20 release ledger
 
-**Updated 2026-12-03.** Development work is integrated through P19 on `integration/phase1-phase5-development` at `965770f5b3948236904568edfb9304b42e615667`. P7–P19 feature PRs #39–#51 and showroom follow-ups #53/#55 are merged into that development branch. Aggregate PR #38 remains open from the cumulative integration branch to `main`; P20 evidence PR #52 is open. Nothing has been merged to `main`, staging, or production.
+**Updated 2026-12-03.** P6–P20 and the follow-up isolation, dependency, and secret-scanning changes are integrated on `integration/phase1-phase5-development` at `7776e196d4e679a2e2d250c5e253cd71f674185f`. PRs #39–#52, #53/#55/#59, #60, and #63 are merged into this development branch. Aggregate PR #38 remains open to `main`; nothing has been merged to `main`, staging, or production.
 
 ## Dependency-ordered slices
 
@@ -20,24 +20,24 @@
 | P17 | Showroom-scoped operations counts | [#49](https://github.com/vaishnavsawant1994-stack/Car-Dealership/pull/49) | Merged to development integration; CI [47075242987](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47075242987) passed after adding full linked showroom filters. |
 | P18 | Image variants and retryable local/S3 object cleanup | [#50](https://github.com/vaishnavsawant1994-stack/Car-Dealership/pull/50) | Merged to development integration; current-base CI [46141567603](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/46141567603) passed. No live bucket or credentials were used. |
 | P19 | Playwright acceptance against production build and disposable database | [#51](https://github.com/vaishnavsawant1994-stack/Car-Dealership/pull/51) | Merged to development integration; CI [46136737714](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/46136737714) passed browser acceptance. |
-| P20 | Release evidence and remaining-gate ledger | [#52](https://github.com/vaishnavsawant1994-stack/Car-Dealership/pull/52) | Open; current-head validation and integration remain to be completed. |
+| P20 | Release evidence and remaining-gate ledger | [#52](https://github.com/vaishnavsawant1994-stack/Car-Dealership/pull/52) | Merged to development integration; exact-head CI [47077407833](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47077407833) passed isolated migrations/seed, lint, type-check, tests, production build, and browser acceptance. |
 
 These checks cover isolated PostgreSQL migration/seed, lint, type-check, tests, production build, and browser acceptance where noted. They validate engineering changes; they do not prove a protected staging or production release.
 
 ## Data, repository, and deployment boundaries
 
-- The repository remains public per the owner's instruction. Full-history secret scanning is tracked separately in PR #60.
+- The repository remains public per the owner's instruction. Full-history Gitleaks scan PR #60 is merged; exact-head quality CI [47079762310](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47079762310) and full-history scan [47079762402](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47079762402) both passed. Three reviewed deterministic/test-data fingerprints are narrowly suppressed; the scan reported no confirmed credential.
 - CI database changes use disposable PostgreSQL with synthetic fixtures. No migration was applied to existing staging or production.
 - Vercel staging remains SSO-protected and was not changed. The separate roadmap preview remains protected and has no deployment.
 - The preview environment currently targets the isolated Neon project's empty default branch. A separate validation child branch has schema from direct SQL validation but lacks Prisma migration history; it is not a validated runtime database. Do not deploy the current preview configuration.
 - No live payment processing, customer messaging, or campaign delivery is enabled. No provider storage credentials or live S3 bucket were used.
 - The protected preview migration configuration was not changed. Earlier attempts to point Vercel at the validation child were denied.
-- P21/#53 and P22/#55 showroom/assignment follow-ups are merged into development integration. P23 follow-up #59 remains open. Commercial database-target checks #54, full-history scan #60, and dependency follow-ups #61/#63 remain separate work.
-- The F: checkout and its local database were not modified. Direct access to that checkout is unavailable in this session; preserve and reconcile its P1-05 edits before any final release.
+- Showroom/assignment follow-ups #53/#55 and operational-write scope fix #59 are merged. Dependency security fix #63 is merged; exact-head CI [47078842553](https://github.com/vaishnavsawant1994-stack/Car-Dealership/actions/runs/47078842553) passed with zero dependency audit findings. The older dependency refresh #61 is closed as superseded. Commercial database-target approval #54 remains separate and unmerged on `main`.
+- The F: checkout and its local database were not modified. Direct access to that checkout is unavailable in this session. The integrated repository contains the P1-05 role/access matrix and showroom-scoped controls, but the owner's local F: edits have not been inspected or reconciled and must be preserved.
 
 ## Remaining release work
 
-- Reconcile and directly verify the preserved F: P1-05 work when that checkout is accessible; finish the broader showroom, assignment, and derived-record isolation audit.
+- Reconcile and directly verify the preserved F: P1-05 work when that checkout is accessible. Integrated fixes cover showroom/assignment scope, including operational delivery/workshop writes; perform protected staging role acceptance before release.
 - Validate Prisma migration-engine history on a confirmed isolated preview runtime before configuring it as the app runtime.
 - Recover the staging administrator through private masked input.
 - Validate image upload, variants, cleanup, IAM, CDN, scanning, retention, and backup against an isolated storage account.
