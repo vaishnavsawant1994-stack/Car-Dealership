@@ -3,7 +3,7 @@ import 'dotenv/config'
 import { spawnSync } from 'node:child_process'
 import { stat } from 'node:fs/promises'
 import { tmpdir } from 'node:os'
-import { resolve } from 'node:path'
+import { basename, relative, resolve, sep } from 'node:path'
 import { Pool } from 'pg'
 import { assertAllowedDatabaseUrl } from '../lib/config/isolation'
 
@@ -26,19 +26,26 @@ const restoreUrl = new URL(sourceUrl)
 restoreUrl.pathname = `/${restoreDatabaseName}`
 assertAllowedDatabaseUrl(restoreUrl.toString(), 'CI restore target')
 
-const backupPath = resolve(process.argv[2] || resolve(tmpdir(), `car-dealership-${process.pid}.dump`))
-const dbEnvironment = {
-  ...process.env,
-  PGHOST: sourceUrl.hostname,
-  PGPORT: sourceUrl.port || '5432',
-  PGUSER: decodeURIComponent(sourceUrl.username),
-  PGPASSWORD: decodeURIComponent(sourceUrl.password),
+const runnerTemp = process.env.RUNNER_TEMP ? resolve(process.env.RUNNER_TEMP) : resolve(tmpdir())
+const backupPath = resolve(process.argv[2] || resolve(runnerTemp, `car-dealership-${process.pid}.dump`))
+const relativeBackupPath = relative(runnerTemp, backupPath)
+if (!relativeBackupPath || relativeBackupPath.startsWith(`..${sep}`) || relativeBackupPath === '..') {
+  throw new Error('CI backup output must remain inside the ephemeral runner temp directory.')
 }
+const containerBackupPath = `/backup/${basename(backupPath)}`
 
 function runPostgresTool(program: 'pg_dump' | 'pg_restore', args: string[]): void {
-  const result = spawnSync(program, args, { env: dbEnvironment, encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
+  const result = spawnSync('docker', [
+    'run', '--rm', '--network', 'host',
+    '--env', `PGPASSWORD=${decodeURIComponent(sourceUrl.password)}`,
+    '--volume', `${runnerTemp}:/backup`,
+    'postgres:16', program,
+    '--host', '127.0.0.1', '--port', sourceUrl.port || '5432',
+    '--username', decodeURIComponent(sourceUrl.username),
+    ...args,
+  ], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
   if (result.error || result.status !== 0) {
-    throw new Error(`${program} failed with exit code ${result.status ?? 'unknown'}.`)
+    throw new Error(`PostgreSQL 16 ${program} container failed with exit code ${result.status ?? 'unknown'}.`)
   }
 }
 
@@ -72,14 +79,14 @@ async function verifyBackupRestore(): Promise<void> {
   }
 
   runPostgresTool('pg_dump', [
-    '--format=custom', '--no-owner', '--no-privileges', '--file', backupPath,
+    '--format=custom', '--no-owner', '--no-privileges', '--file', containerBackupPath,
     '--dbname', sourceDatabaseName,
   ])
   const backup = await stat(backupPath)
   if (backup.size === 0) throw new Error('The custom-format backup file is empty.')
 
   runPostgresTool('pg_restore', [
-    '--exit-on-error', '--no-owner', '--no-privileges', '--dbname', restoreDatabaseName, backupPath,
+    '--exit-on-error', '--no-owner', '--no-privileges', '--dbname', restoreDatabaseName, containerBackupPath,
   ])
 
   const [sourceCounts, restoredCounts] = await Promise.all([
